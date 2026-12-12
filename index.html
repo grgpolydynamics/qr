@@ -1,0 +1,526 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>GRG SCM</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<style>
+:root{color-scheme:light dark;--bg:#f4f5f7;--fg:#1a1d21;--mut:#5b6470;--card:#fff;--ln:#d6dae0;--ac:#1d5fd1;--acf:#fff;--ok:#12754a;--bad:#b3261e;--wn:#946200}
+@media(prefers-color-scheme:dark){:root{--bg:#14161a;--fg:#eceff3;--mut:#98a2ae;--card:#20242a;--ln:#38404a;--ac:#6aa0ff;--acf:#0b1b38;--ok:#4cc38a;--bad:#ff8a80;--wn:#e3b341}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 16px;background:var(--card);border-bottom:1px solid var(--ln)}
+header span:not(.chip){color:var(--mut);font-size:13px}header strong{font-weight:900}.sp{flex:1}
+.chip{border:1px solid var(--ln);border-radius:20px;padding:3px 10px;font-size:13px}
+nav{display:flex;gap:6px;overflow-x:auto;padding:10px 16px;max-width:1032px;margin:0 auto}
+button{min-height:44px;padding:0 16px;border-radius:8px;border:1px solid var(--ac);background:var(--ac);color:var(--acf);font:inherit;font-weight:600;cursor:pointer}
+button.ghost,nav button{background:transparent;color:var(--fg);border-color:var(--ln)}
+nav button[aria-current=true]{background:var(--ac);color:var(--acf);border-color:var(--ac)}
+button.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+button.bad{background:var(--bad);border-color:var(--bad);color:#14161a}
+button.wn{background:var(--wn);border-color:var(--wn);color:#14161a}
+:focus-visible{outline:3px solid var(--ac);outline-offset:2px}
+main{max-width:1000px;margin:0 auto;padding:0 16px 40px}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:16px;margin-bottom:14px}
+h2{font-size:17px;margin:0 0 10px}
+input,select,textarea{min-height:44px;padding:8px 10px;border-radius:8px;border:1px solid var(--ln);background:var(--bg);color:var(--fg);font:inherit;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px}
+label{display:grid;gap:4px;font-size:13px;color:var(--mut)}
+dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:10px 0}dt{color:var(--mut)}dd{margin:0}
+.st{font:700 12px ui-monospace,Menlo,Consolas,monospace;padding:3px 9px;border-radius:12px;border:1px solid currentColor}
+.c-ok{color:var(--ok)}.c-bad,.err{color:var(--bad)}.c-wn{color:var(--wn)}.info{color:var(--mut)}
+.err{font-weight:600}
+.wrap{overflow-x:auto}
+table.t{width:100%;border-collapse:collapse;font-size:13px}
+.t th,.t td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--ln);white-space:nowrap}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:10px 16px;border-radius:8px;display:none;max-width:90vw;z-index:9}
+.label{background:#fff;color:#000;border:2px solid #000;border-radius:6px;padding:10px;width:max-content;max-width:100%}
+.label h3{margin:0 0 6px;font-size:14px;text-align:center;border-bottom:2px solid #000;padding-bottom:5px}
+.lg{display:flex;gap:12px;align-items:flex-start}
+.label table{border-collapse:collapse;font-size:12px}
+.label td{padding:3px 4px;border-bottom:1px solid #ccc;white-space:nowrap}
+.label td:first-child{font-weight:600;padding-right:14px}
+.qb{display:grid;justify-items:center;gap:4px}
+.qb code{font:600 11px ui-monospace,Menlo,Consolas,monospace}
+#printArea{display:none}
+@media print{body>*:not(#printArea){display:none!important}#printArea{display:block}@page{margin:5mm}}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Space+Grotesk:wght@500;700&display=swap">
+<style id="maximal">
+:root{--bg:#ffe45e;--fg:#111;--mut:#3b2d55;--card:#fff;--ln:#111;--ac:#ff2e93;--acf:#111;--ok:#0a7a3d;--bad:#c4001a;--wn:#8a4b00;--p1:#ff2e93;--p2:#2ee6a6;--p3:#3d5afe;--p4:#ff9f1c;--p5:#b388ff;--sh:#111;--thbg:#111;--thfg:#ffe45e;--inp:#fff;--dot:rgba(17,17,17,.16);--fx:#3d5afe;--font:"Space Grotesk",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--disp:"Bungee","Arial Black",Impact,sans-serif}
+@media(prefers-color-scheme:dark){:root{--bg:#1a0b3b;--fg:#fff;--mut:#e0d2ff;--card:#2b1766;--ln:#ffe45e;--ac:#ff5cad;--ok:#5dffb0;--bad:#ff8a95;--wn:#ffc857;--sh:#ff5cad;--thbg:#ffe45e;--thfg:#1a0b3b;--inp:#1a0b3b;--dot:rgba(255,228,94,.14);--fx:#2ee6a6}}
+body{font-family:var(--font);font-weight:500;background-color:var(--bg);background-image:radial-gradient(var(--dot) 2px,transparent 2.5px),radial-gradient(var(--dot) 2px,transparent 2.5px);background-size:24px 24px;background-position:0 0,12px 12px;color:var(--fg)}
+#ticker{display:block;background:#111;color:var(--p4);font:400 13px var(--disp);padding:7px 0;white-space:nowrap;overflow:hidden;border-bottom:3px solid var(--ln);animation:mq 28s linear infinite}#ticker b{color:#fff;font-weight:900;-webkit-text-stroke:.4px #fff}
+@keyframes mq{from{text-indent:100%}to{text-indent:-100%}}
+header{background:linear-gradient(90deg,var(--p1),var(--p4),var(--p2),var(--p3));border-bottom:4px solid var(--ln);padding:12px 16px}
+header b{font:400 26px var(--disp);color:#111;text-shadow:2px 2px 0 #fff;letter-spacing:.5px}
+header span:not(.chip){color:#111;font-weight:700}
+header .chip{background:#fff;color:#111;border:3px solid #111;font-weight:700;transform:rotate(1.5deg);box-shadow:3px 3px 0 #111}
+header button{background:#fff;color:#111;border-color:#111;box-shadow:3px 3px 0 #111}
+nav{padding:16px 16px 18px;gap:10px}
+button{font-family:var(--font);font-weight:700;text-transform:uppercase;letter-spacing:.6px;font-size:13px;border:3px solid var(--ln);border-radius:10px;background:var(--p1);color:#111;box-shadow:4px 4px 0 var(--sh);transition:transform .08s,box-shadow .08s}
+button:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--sh)}
+button:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--sh)}
+button.ghost{background:var(--inp);color:var(--fg)}
+button.ok{background:#2ee6a6;color:#111;border-color:var(--ln)}
+button.bad{background:#ff5a5f;color:#111;border-color:var(--ln)}
+button.wn{background:#ffb400;color:#111;border-color:var(--ln)}
+nav button{background:var(--inp);color:var(--fg);font-family:var(--disp);font-weight:400;font-size:13px;text-transform:none;letter-spacing:.3px;border-color:var(--ln)}
+nav button:nth-child(5n+1){background:var(--p2);color:#111}nav button:nth-child(5n+2){background:var(--p5);color:#111}nav button:nth-child(5n+3){background:var(--p4);color:#111}nav button:nth-child(5n+4){background:var(--p3);color:#fff}nav button:nth-child(5n+5){background:var(--p1);color:#111}
+nav button[aria-current=true]{background:#111;color:var(--p4);border-color:var(--ln);transform:rotate(-3deg) translateY(-3px);box-shadow:5px 5px 0 var(--p1)}
+button.sm{box-shadow:2px 2px 0 var(--sh)}
+:focus-visible{outline:4px dashed var(--fx);outline-offset:3px}
+.card{border:3px solid var(--ln);border-radius:14px;box-shadow:8px 8px 0 var(--sh);background:var(--card);color:var(--fg)}
+.card:nth-of-type(4n+1){border-top:14px solid var(--p1)}.card:nth-of-type(4n+2){border-top:14px solid var(--p2)}.card:nth-of-type(4n+3){border-top:14px solid var(--p3)}.card:nth-of-type(4n+4){border-top:14px solid var(--p4)}
+h2{display:inline-block;font:400 18px var(--disp);letter-spacing:.5px;text-transform:uppercase;background:var(--p4);color:#111;padding:3px 12px;border:3px solid var(--ln);border-radius:6px;transform:rotate(-1.2deg);box-shadow:3px 3px 0 var(--sh);margin-bottom:14px}
+input,select,textarea{background:var(--inp);color:var(--fg);border:3px solid var(--ln);border-radius:8px;font-family:var(--font);font-weight:700}
+label{color:var(--fg);font-weight:700;text-transform:uppercase;font-size:11px;letter-spacing:.8px}
+.info{color:var(--mut);font-weight:500}
+dt{color:var(--fg);font-weight:700;text-transform:uppercase;font-size:12px;letter-spacing:.6px}
+.t th{background:var(--thbg);color:var(--thfg);font:400 12px var(--disp);letter-spacing:.5px}
+.t td{border-bottom:2px solid var(--ln)}
+.t tbody tr:nth-child(even){background:rgba(255,46,147,.12)}
+.st{background:#fff;color:#111!important;border:3px solid #111;transform:rotate(-2deg);box-shadow:3px 3px 0 #111;font-size:13px}
+.st.c-ok{background:#2ee6a6}.st.c-bad{background:#ff5a5f}.st.c-wn{background:#ffb400}
+.grid>.card{border-top-width:3px;color:#111;padding:14px}
+.grid>.card:nth-child(5n+1){background:var(--p1)}.grid>.card:nth-child(5n+2){background:var(--p2)}.grid>.card:nth-child(5n+3){background:var(--p4)}.grid>.card:nth-child(5n+4){background:#8fb3ff}.grid>.card:nth-child(5n+5){background:var(--p5)}
+.grid>.card:nth-child(odd){transform:rotate(-1deg)}.grid>.card:nth-child(even){transform:rotate(1deg)}
+.grid>.card .info{color:#111;font-weight:700;text-transform:uppercase;font-size:12px}
+.grid>.card b{font:400 34px var(--disp)!important;color:#111}
+#toast{background:#111;color:var(--p4);border:3px solid var(--p4);font-weight:700;box-shadow:5px 5px 0 var(--p1)}
+@media(prefers-reduced-motion:reduce){#ticker{animation:none;text-indent:0}button,button:hover,button:active{transition:none}}
+.combo{position:relative;display:block}
+.combo input{width:100%}
+.combo-list{display:none;position:absolute;left:0;right:0;top:calc(100% + 2px);z-index:30;max-height:220px;overflow:auto;background:var(--card);border:3px solid var(--ln);border-radius:8px;box-shadow:4px 4px 0 var(--sh)}
+.combo-list.open{display:block}
+.combo-list .pick{display:block;width:100%;min-height:44px;padding:8px 10px;text-align:left;border:0;border-bottom:1px solid var(--ln);border-radius:0;box-shadow:none;background:var(--card);color:var(--fg);font-size:13px;text-transform:none;letter-spacing:0}
+.combo-list .pick:last-of-type{border-bottom:0}
+.combo-list .pick.sel,.combo-list .pick:active{background:var(--p2);color:#111}
+.combo-list .info{display:block;padding:10px}
+.combo-list [hidden]{display:none!important}
+.lbl{display:grid;gap:4px;font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.8px;color:var(--fg)}
+.dp{position:relative;display:block}
+.dp input{width:100%;cursor:pointer;padding-right:44px}
+.dp-ic{position:absolute;right:12px;top:50%;transform:translateY(-50%);pointer-events:none;font-size:18px}
+.dp-pop{position:absolute;left:0;top:calc(100% + 8px);z-index:40;width:min(330px,92vw);background:var(--card);color:var(--fg);border:3px solid var(--ln);border-radius:16px;box-shadow:7px 7px 0 var(--sh);padding:12px;text-transform:none;letter-spacing:0}
+.dp-pop[hidden]{display:none}
+.dph{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.dph b{font:400 15px var(--disp);text-transform:uppercase;letter-spacing:.4px}
+.dpn{min-height:40px;width:40px;padding:0;font-size:22px;line-height:1;border-radius:50%;background:var(--p2);color:#111}
+.dpk,.dpg{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;text-align:center}
+.dpk span{font:700 11px var(--font);color:var(--mut);padding-bottom:4px}
+.dpd{min-height:40px;padding:0;border-radius:10px;border:2px solid transparent;background:transparent;color:var(--fg);box-shadow:none;font-size:14px;font-weight:700;text-transform:none;letter-spacing:0}
+.dpd:hover{background:var(--p2);color:#111;transform:none;box-shadow:none;border-color:var(--ln)}
+.dpd.today{border-color:var(--p3)}
+.dpd.sel{background:var(--p1);color:#111;border-color:var(--ln)}
+.dpf{display:flex;justify-content:space-between;margin-top:10px}
+@media print{#ticker{display:none!important}body{background:#fff!important}}
+</style>
+<style id="invcss">
+.inv{background:#fff;color:#000;font:12px/1.4 Arial,Helvetica,sans-serif}
+.inv h1{margin:0;font-size:18px;text-align:center}.inv .ic{text-align:center;margin:2px 0 6px}
+.inv h3{margin:6px 0;text-align:center;font-size:14px;border-top:2px solid #000;border-bottom:2px solid #000;padding:3px 0;background:none;color:#000;box-shadow:none;transform:none;border-left:0;border-right:0}
+.inv table{width:100%;border-collapse:collapse;margin-bottom:8px}.inv th,.inv td{border:1px solid #000;padding:4px 6px;text-align:left;vertical-align:top}.inv th{background:#e6e6e6;color:#000;font:700 12px Arial}.inv .r{text-align:right}
+.inv .ib{font-size:10px;word-break:break-all}.isg{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:50px;text-align:center}.isg div{border-top:1px solid #000;padding-top:4px}
+</style>
+</head>
+<body>
+<div id="ticker">★ GRG POLYDYNAMICS ★ <b>SCM</b> ★ PRODUCTION ★ QA ★ FG STORE ★ DISPATCH ★ SCAN EVERY BIN ★ ★ GRG POLYDYNAMICS ★ <b>SCM</b> ★ PRODUCTION ★ QA ★ FG STORE ★ DISPATCH ★ SCAN EVERY BIN ★</div>
+<div id="app"></div>
+<div id="printArea" aria-hidden="true"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* FIREBASE: config bound to the grgscm project. Every device running this file connects automatically. */
+const FB_CONFIG={"apiKey":"AIzaSyCZGnIdsOk4QQVu5h2vqNx3W_VANrvKW2U","authDomain":"grgscm.firebaseapp.com","projectId":"grgscm","storageBucket":"grgscm.firebasestorage.app","messagingSenderId":"144837483382","appId":"1:144837483382:web:b128c9a0b5f8533699b857","measurementId":"G-Y8DLCBYZZW"};
+const $=s=>document.querySelector(s),
+esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])),
+pad=(n,l)=>String(n).padStart(l,'0'),
+dmy=d=>{d=d||new Date();return pad(d.getDate(),2)+pad(d.getMonth()+1,2)+pad(d.getFullYear()%100,2)},
+fd=i=>{if(/^\d{4}-\d{2}-\d{2}$/.test(i||'')){const p=i.split('-');return p[2]+'-'+p[1]+'-'+p[0]}const d=new Date(i);return isNaN(d)?'-':pad(d.getDate(),2)+'-'+pad(d.getMonth()+1,2)+'-'+d.getFullYear()},
+ft=i=>{const d=new Date(i);return isNaN(d)?'-':d.toLocaleString('en-GB')},
+toast=m=>{const t=$('#toast');t.textContent=m;t.style.display='block';clearTimeout(toast.h);toast.h=setTimeout(()=>t.style.display='none',3500)};
+const KEY='grgqr1',ROLES=['Labeling','Production','QA','FG Store','Dispatch','Admin'],
+MACH=['FM-150T-1','FM-150T-2','FM-250T-2','FM-350T-1','FM-350T-3','FM-450T-1','FM-450T-2','FM-660T-1','FM-660T-2','FM-775T','NI-220T','YI-320T-1','YI-320T-2','YI-350T-2'],
+TABS={Labeling:['new','bins'],Production:['scan','multi','bins'],QA:['scan','multi','bins'],'FG Store':['scan','multi','bins'],Dispatch:['dispatch','invoices','scan','bins'],Admin:['scan','multi','new','dispatch','invoices','bins','admin','settings']},
+TN={dispatch:'Dispatch',invoices:'Invoices',multi:'Multi-scan',scan:'Scan',new:'New bin',bins:'Bins',admin:'Admin',settings:'Settings'},
+NEXT={LABELED:'Production',PRODUCED:'QA','QA-OK':'FG Store',REWORK:'Production',HOLD:'QA'},
+STS=['LABELED','PRODUCED','QA-OK','IN-FG','DISPATCHED','REWORK','HOLD','REJECTED'],
+SC=s=>({'QA-OK':'ok','IN-FG':'ok',DISPATCHED:'ok',REJECTED:'bad',HOLD:'wn',REWORK:'wn'}[s]||'');
+window.addEventListener('error',e=>toast('Error: '+e.message));window.addEventListener('unhandledrejection',e=>toast('Error: '+((e.reason&&e.reason.message)||e.reason)));
+const jp=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+let D=jp(KEY)||{parts:[],machines:MACH,bins:{},fb:''},
+U=jp('grguser'),tab='scan',cur=null,db=null,scanner=null,cloud='off',binsDraw=null,refreshNew=null,BF='',BQ='';
+D.parts=D.parts||[];D.machines=D.machines||MACH;D.bins=D.bins||{};D.fb=D.fb||'';
+if(U&&!TABS[U.role])U=null;
+const MOBILE=/Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&window.matchMedia&&matchMedia('(pointer:coarse)').matches);
+const LOCS=[];for(const L of 'ABCDEFGHIJ')for(let n=1;n<100;n++)LOCS.push('FG'+L+pad(n,2));
+const V={},save=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast('Could not save on this device: '+e.message)}},
+putBin=b=>{D.bins[b.id]=b;save();db&&db.collection('grg_bins').doc(b.id).set(b).catch(e=>toast('Cloud: '+e.message))},
+putMaster=()=>{save();db&&db.doc('grg/master').set({parts:D.parts,machines:D.machines,co:D.co||{},rates:D.rates||{}}).catch(e=>toast('Cloud: '+e.message))},
+refresh=ids=>{
+ if(tab==='bins'){if(binsDraw)binsDraw();return}
+ if(cur&&$('#binv')){if(ids&&!ids.includes(cur))return;const ae=document.activeElement;if(ae&&$('#act')&&$('#act').contains(ae))return;binView()}
+};
+
+const ver=b=>{const h=b&&b.hist;return((h&&h.length?h[h.length-1].t:(b&&b.date))||'')+''};
+let PROJ='';
+function setCC(){const c=$('#cc');if(!c)return;const o=cloud==='online';c.textContent=o?'● Cloud synced':cloud==='off'?'○ This device only':cloud==='connecting'?'… Connecting':'⚠ Not synced';c.title=PROJ?'Project: '+PROJ:cloud;c.style.background=o?'#2ee6a6':cloud.startsWith('error')?'#ff5a5f':'#fff';c.style.color='#111'}
+function fbStart(){
+ const cf=FB_CONFIG?JSON.stringify(FB_CONFIG):D.fb;if(!cf||!window.firebase)return;
+ try{
+  const cfg=JSON.parse(cf);PROJ=cfg.projectId||'';
+  if(!firebase.apps.length)firebase.initializeApp(cfg);
+  db=firebase.firestore();cloud='connecting';setCC();
+  const err=n=>e=>{cloud='error: '+(e.code||e.message);setCC();toast('Cloud sync problem ('+n+'): '+(e.code||e.message))};
+  let f1=true,f2=true,f3=true;
+  db.collection('grg_bins').onSnapshot(s=>{
+   cloud='online';setCC();const ids=[],seen=new Set();
+   s.docs.forEach(d=>seen.add(d.id));
+   s.docChanges().forEach(c=>{if(c.type==='removed')return;const b=c.doc.data(),l=D.bins[c.doc.id];
+    if(b.status==='QA-PENDING'){b.status='PRODUCED';db.collection('grg_bins').doc(c.doc.id).set(b).catch(()=>{})}
+    if(l&&ver(l)>ver(b)){db.collection('grg_bins').doc(c.doc.id).set(l).catch(()=>{});return}
+    D.bins[c.doc.id]=b;ids.push(c.doc.id)});
+   if(f1&&!s.metadata.fromCache){f1=false;Object.keys(D.bins).forEach(id=>{if(!seen.has(id))db.collection('grg_bins').doc(id).set(D.bins[id]).catch(()=>{})})}
+   save();refresh(ids)},err('bins'));
+  db.doc('grg/master').onSnapshot(d=>{
+   if(!d.exists){putMaster();return}
+   const m=d.data();let up=false,parts=(m.parts||[]).slice(),mach=(m.machines||[]).slice();
+   if(f2){f2=false;D.parts.forEach(p=>{if(!parts.some(x=>x.no===p.no)){parts.push(p);up=true}});D.machines.forEach(x=>{if(!mach.includes(x)){mach.push(x);up=true}})}
+   D.parts=parts;D.machines=mach;D.co=m.co||D.co;D.rates=m.rates||D.rates;save();if(up)putMaster();
+   if(tab==='new'&&refreshNew)refreshNew()},err('master'));
+  db.collection('grg_inv').onSnapshot(s=>{
+   const seen=new Set();s.docs.forEach(d=>seen.add(d.id));
+   s.docChanges().forEach(c=>{if(c.type!=='removed')D.inv[c.doc.id]=c.doc.data()});
+   if(f3&&!s.metadata.fromCache){f3=false;Object.keys(D.inv).forEach(id=>{if(!seen.has(id))db.collection('grg_inv').doc(id).set(D.inv[id]).catch(()=>{})})}
+   save();if(tab==='invoices')V.invoices()},err('invoices'));
+ }catch(e){cloud='error: '+e.message;toast('Firebase: '+e.message)}
+}
+async function cloudNew(coll,id,obj){
+ if(!db)return true;
+ const r=db.collection(coll).doc(id);
+ try{await db.runTransaction(async t=>{if((await t.get(r)).exists)throw new Error('EXISTS');t.set(r,obj)});return true}
+ catch(e){if(e.message==='EXISTS')return false;r.set(obj).catch(x=>toast('Cloud: '+x.message));return true}
+}
+
+const makeQR=(el,t,s)=>{el.innerHTML='';try{new QRCode(el,{text:t,width:s||110,height:s||110,correctLevel:QRCode.CorrectLevel.M})}catch(e){el.textContent=t}},
+labelHTML=b=>`<div class="label"><h3>GRG POLYDYNAMICS – BIN / PALLET LABEL</h3><div class="lg"><table>${[['Part No.',b.part],['Part Name',b.pname],['Customer',b.cust||'-'],['Shift / Date',b.shift+' / '+fd(b.date)],['Qty',b.qty+' Nos'],['FG Lot',b.lot]].map(r=>`<tr><td>${r[0]}</td><td>${esc(r[1])}</td></tr>`).join('')}</table><div class="qb"><div class="qr"></div><code>${esc(b.id)}</code></div></div></div>`;
+function printLabel(b){const p=$('#printArea');p.innerHTML=labelHTML(b);makeQR(p.querySelector('.qr'),b.id,150);setTimeout(()=>window.print(),250)}
+function printLabels(bs){const p=$('#printArea');p.innerHTML=bs.map(labelHTML).join('');p.querySelectorAll('.qr').forEach((el,i)=>makeQR(el,bs[i].id,150));setTimeout(()=>window.print(),250)}
+
+function login(){
+ $('#app').innerHTML=`<main><section class="card" style="max-width:420px;margin:40px auto"><h2>GRG Polydynamics – <strong style="font-weight:900">SCM</strong></h2><form id="lf" class="grid" style="grid-template-columns:1fr"><label>Role<select id="lr">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select></label><label>Employee ID<input id="li" required placeholder="E00058" autocomplete="off"></label><label>PIN (Admin only)<input id="lp" type="password" inputmode="numeric"></label><button>Log in</button></form></section></main>`;
+ $('#lf').onsubmit=e=>{e.preventDefault();const r=$('#lr').value;
+  if(r==='Admin'&&$('#lp').value!==(D.pin||'1234'))return toast('Wrong admin PIN');
+  U={id:$('#li').value.trim().toUpperCase(),role:r};localStorage.setItem('grguser',JSON.stringify(U));tab=TABS[r][0];render()};
+}
+
+function render(){
+ if(!U)return login();
+ stopCam();refreshNew=null;binsDraw=null;if(!cur)VIEWONLY=false;const T=TABS[U.role];if(!T.includes(tab)&&!(tab==='scan'&&cur))tab=T[0];
+ $('#app').innerHTML=`<header><b>GRG POLYDYNAMICS</b><span><strong style="font-weight:900;font-family:var(--disp);font-size:15px">SCM</strong></span><span class="sp"></span><span class="chip">${esc(U.id)} · ${U.role}</span><span class="chip" id="cc" role="status"></span><button class="ghost" id="out">Log out</button></header><nav aria-label="Sections">${T.map(t=>`<button data-t="${t}" aria-current="${t===tab}">${TN[t]}</button>`).join('')}</nav><main id="main"></main>`;
+ setCC();$('#out').onclick=()=>{U=null;cur=null;localStorage.removeItem('grguser');render()};
+ document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;cur=null;render()});
+ V[tab]();
+}
+
+async function stopCam(){if(scanner){const s=scanner;scanner=null;try{await s.stop();s.clear()}catch(e){}}}
+async function camToggle(){
+ if(scanner)return stopCam();
+ if(!window.Html5Qrcode)return toast('Camera library needs internet to load.');
+ scanner=new Html5Qrcode('reader');
+ try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},t=>{if(!scanner)return;stopCam();openBin(t)})}
+ catch(e){scanner=null;toast('Camera not available: '+e)}
+}
+var VIEWONLY=false;
+function openBin(id,ro){id=String(id).trim().toUpperCase();if(!D.bins[id])return toast('Bin not found: '+id);cur=id;VIEWONLY=!!ro;if(tab!=='scan'){tab='scan';render()}else binView()}
+
+V.scan=()=>{
+ const CANSCAN=TABS[U.role].includes('scan');
+ $('#main').innerHTML=`<section class="card"><h2>Scan bin / pallet QR</h2><p class="info">${!CANSCAN?'Bin details.':MOBILE?'Point the camera at the bin QR code.':'Camera scanning is available on mobile web only.'}</p>${MOBILE&&CANSCAN?'<div class="row"><button type="button" id="cam">Scan next bin</button></div><div id="reader" style="max-width:420px;width:100%;margin-top:10px"></div>':''}</section><div id="binv"></div>`;
+ if(MOBILE&&CANSCAN)$('#cam').onclick=async()=>{await stopCam();cur=null;$('#binv').innerHTML='';camToggle()};
+ if(cur)binView();else if(MOBILE&&CANSCAN)camToggle();
+};
+
+function binView(){
+ const b=D.bins[cur],el=$('#binv');if(!b){el.innerHTML='';return}
+ el.innerHTML=`<section class="card"><div class="row"><h2 style="margin:0">${esc(b.id)}</h2><span class="st c-${SC(b.status)}">${b.status}</span></div><dl>${[['Part No.',b.part],['Part name',b.pname],['Customer',b.cust||'-'],['Machine',b.machine],['Shift / Date',b.shift+' / '+fd(b.date)],['Qty',b.qty],['OK / Rejected',b.ok==null?'-':b.ok+' / '+b.rej],['FG lot',b.lot],['Operator',b.operator],['FG location',b.loc||'-'],['Invoice',b.inv||'-'],['Last update',ft(ver(b))]].map(r=>`<dt>${r[0]}</dt><dd>${esc(r[1])}</dd>`).join('')}</dl><div id="act"></div></section><section class="card"><h2>History</h2><div class="wrap"><table class="t"><thead><tr><th>Time</th><th>Event</th><th>By</th><th>Detail</th></tr></thead><tbody>${(b.hist||[]).map(h=>`<tr><td>${ft(h.t)}</td><td>${esc(h.e)}</td><td>${esc(h.by)}</td><td>${esc(h.d)}</td></tr>`).join('')}</tbody></table></div></section>`;
+ actions(b);
+}
+
+function actions(b){
+ const r=U.role,S=b.status,nx=NEXT[S],A=r==='Admin',a=$('#act');
+ const step=(st,ev,d,f)=>{const x=D.bins[b.id];if(!x||x.status!==S){toast('This bin was updated by someone else. Showing the latest.');binView();return}x.status=st;if(f)f(x);(x.hist=x.hist||[]).push({t:new Date().toISOString(),e:ev,by:U.id+' ('+r+')',d:d||''});putBin(x);toast(ev+' saved');binView()};
+ let h='';
+ if(VIEWONLY)h='<p class="info">View only.</p>';
+ else if(!nx)h=`<p class="info">${S==='IN-FG'?'In FG store. Dispatch it from the Dispatch page.':'Final status: '+S+'.'}</p>`;
+ else if(r!==nx&&!A){const k=r==='FG Store';h=`<p class="${k?'err':'info'}">${k?'BLOCKED: ':''}Status is ${S}. Next step: ${nx}.</p>`}
+ else if(S==='LABELED')h=`<button id="a_pr">Receive for Production</button>`;
+ else if(S==='PRODUCED')h=`<p><label>Rejected qty<input id="rq" type="number" min="0" max="${b.qty}" value="0" style="width:140px"></label></p><div class="row"><button class="ok" id="a_ok">QA OK</button><button class="wn" id="a_rw">Rework</button><button class="ghost" id="a_hd">Hold</button><button class="bad" id="a_rj">Reject</button></div>`;
+ else if(S==='HOLD')h=`<button id="a_rl">Release to QA</button>`;
+ else if(S==='REWORK')h=`<button id="a_rd">Rework complete</button>`;
+ else if(S==='QA-OK')h=`<div class="row"><label>FG location (type to find, FGA01 to FGJ99)<input id="loc" list="locs" placeholder="Type e.g. FGC17" style="min-width:250px"></label><datalist id="locs">${LOCS.map(x=>`<option value="${x}"></option>`).join('')}</datalist><button id="a_fg" style="align-self:end">Receive into FG</button></div>`;
+ if((r==='Labeling'||A)&&S!=='DISPATCHED')h+=`${r==='Labeling'?'<div class="lblprev" style="margin:12px 0;overflow-x:auto">'+labelHTML(b)+'</div>':''}<p><button class="ghost" id="pr">Print / reprint label</button></p>`;
+ a.innerHTML=h;
+ {const qe=a.querySelector('.lblprev .qr');if(qe)makeQR(qe,b.id,110)}
+ const g=i=>document.getElementById(i),on=(i,f)=>{if(g(i))g(i).onclick=f};
+
+ on('a_pr',()=>step('PRODUCED','PRODUCTION-RECEIVED','Received by Production'));
+ const dec=st=>{const q=+g('rq').value;if(!(q>=0&&q<=b.qty))return toast('Enter rejected qty from 0 to '+b.qty);
+  step(st,st,st==='QA-OK'?'OK '+(b.qty-q)+', rejected '+q:'Decision recorded',x=>{if(st==='QA-OK'){x.rej=q;x.ok=x.qty-q}if(st==='REJECTED'){x.rej=x.qty;x.ok=0}})};
+ on('a_ok',()=>dec('QA-OK'));on('a_rw',()=>dec('REWORK'));on('a_hd',()=>dec('HOLD'));on('a_rj',()=>dec('REJECTED'));
+ on('a_rl',()=>step('PRODUCED','RELEASED','Back to QA'));
+ on('a_rd',()=>step('PRODUCED','REWORK-DONE','Back to QA with the same QR'));
+ on('a_fg',()=>{const l=g('loc').value.trim().toUpperCase();if(!LOCS.includes(l))return toast('Pick a valid location from FGA01 to FGJ99');step('IN-FG','IN-FG','Location '+l+', qty '+b.ok,x=>{x.loc=l})});
+ on('pr',()=>{const x=D.bins[b.id]||b;(x.hist=x.hist||[]).push({t:new Date().toISOString(),e:'LABEL-PRINTED',by:U.id+' ('+r+')',d:''});putBin(x);binView();printLabel(x)});
+}
+
+V.new=()=>{
+ const P=D.parts;
+ $('#main').innerHTML=`<section class="card"><h2>Create bin / pallet label</h2>${P.length?'':'<p class="err">No parts yet. Admin must add parts first.</p>'}<form id="nf" class="grid"><label>Machine<select id="nm">${D.machines.map(m=>`<option>${esc(m)}</option>`).join('')}</select></label><label>Part (tap to see list)<span class="combo" id="pcombo"><input id="np" placeholder="Type FG no. or name" required autocomplete="off"><span class="combo-list" id="picks">${P.map(p=>`<button type="button" class="pick" data-v="${esc(p.no+' · '+p.name)}">${esc(p.no)} · ${esc(p.name)}</button>`).join('')}<span class="info" id="pnomatch" hidden>No matching part</span></span></span></label><label>Shift<select id="ns"><option>A</option><option>B</option><option>C</option></select></label><label>Qty in bin<input id="nq" type="number" min="1" value="200" required></label><label>Number of bins<input id="nc" type="number" min="1" max="50" value="1" required></label><button style="align-self:end">Create &amp; show labels</button></form></section><div id="lbl"></div>`;
+ const combo=$('#pcombo'),picks=$('#picks'),pnomatch=$('#pnomatch'),np=$('#np');
+ const filterPicks=()=>{const q=np.value.trim().toLowerCase();let n=0;picks.querySelectorAll('.pick').forEach(b=>{const ok=!q||b.dataset.v.toLowerCase().includes(q);b.hidden=!ok;if(ok)n++});pnomatch.hidden=n>0};
+ const openPicks=()=>{picks.classList.add('open');filterPicks()},closePicks=()=>picks.classList.remove('open');
+ np.addEventListener('focus',openPicks);
+ np.addEventListener('input',()=>{picks.querySelectorAll('.pick').forEach(b=>b.classList.remove('sel'));openPicks()});
+ const bindPicks=()=>picks.querySelectorAll('.pick').forEach(b=>{b.addEventListener('pointerdown',e=>e.preventDefault());b.addEventListener('click',()=>{np.value=b.dataset.v;picks.querySelectorAll('.pick').forEach(x=>x.classList.toggle('sel',x===b));closePicks()})});bindPicks();
+ if(window._partOutside)document.removeEventListener('pointerdown',window._partOutside);
+ window._partOutside=e=>{if(!combo.contains(e.target))closePicks()};document.addEventListener('pointerdown',window._partOutside);
+ filterPicks();
+ refreshNew=()=>{picks.querySelectorAll('.pick').forEach(b=>b.remove());pnomatch.insertAdjacentHTML('beforebegin',D.parts.map(p=>`<button type="button" class="pick" data-v="${esc(p.no+' · '+p.name)}">${esc(p.no)} · ${esc(p.name)}</button>`).join(''));bindPicks();filterPicks()};
+ let busy=false;
+ $('#nf').onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;try{await mk()}finally{busy=false}};
+ const mk=async()=>{
+  const m=$('#np').value.match(/FG\d{4}/),p=m&&D.parts.find(x=>x.no===m[0]);if(!p)return toast('Pick a part from the list');
+  const mc=$('#nm').value,sh=$('#ns').value,pre=mc.replace(/-/g,'')+'-'+dmy()+'-'+sh+'-',now=new Date().toISOString(),q=+$('#nq').value,c=+$('#nc').value;
+  if(!(c>=1&&c<=50))return toast('Choose 1 to 50 bins');
+  if(!(q>=1))return toast('Enter a valid qty');
+  let n=Object.keys(D.bins).filter(k=>k.startsWith(pre)).length+1;const bins=[];
+  for(let i=0;i<c;i++){
+   let b,ok=false;
+   for(let t=0;t<20&&!ok;t++){
+    while(D.bins[pre+pad(n,3)])n++;
+    const id=pre+pad(n++,3);
+    b={id,part:p.no,pname:p.name,cust:p.cust,machine:mc,shift:sh,date:now,qty:q,lot:p.no+'-'+dmy()+'-'+sh,status:'LABELED',ok:null,rej:0,operator:U.id,hist:[{t:now,e:'LABELED',by:U.id+' ('+U.role+')',d:'Label created, qty '+q}]};
+    ok=await cloudNew('grg_bins',id,b);
+    if(ok){D.bins[id]=b;save()}
+   }
+   if(!ok)return toast('Could not reserve a bin ID. Please try again.');
+   bins.push(b);
+  }
+  $('#lbl').innerHTML=`<section class="card"><h2>${bins.length} label${bins.length>1?'s':''} ready</h2>${bins.map(b=>`<div style="margin-bottom:18px">${labelHTML(b)}<p><button class="ghost pb" data-b="${esc(b.id)}">Print label</button></p></div>`).join('')}<p><button id="pall">Print all labels</button></p></section>`;
+  $('#lbl').querySelectorAll('.qr').forEach((el,i)=>makeQR(el,bins[i].id,110));
+  $('#lbl').querySelectorAll('[data-b]').forEach(btn=>btn.onclick=()=>printLabel(D.bins[btn.dataset.b]));
+  $('#pall').onclick=()=>printLabels(bins);toast(bins.length+' bin'+(bins.length>1?'s':'')+' created');
+ };
+};
+
+V.bins=()=>{
+ const getAll=()=>Object.values(D.bins).sort((a,b)=>String(b.date||'').localeCompare(String(a.date||'')));let all=getAll(),f=BF,q=BQ;
+ $('#main').innerHTML=`<section class="card"><h2>Bins overview</h2><div class="grid">${STS.map(s=>`<button class="ghost" data-f="${s}"><b>${all.filter(b=>b.status===s).length}</b> ${s}</button>`).join('')}</div></section><section class="card"><div class="row"><input id="bq" placeholder="Search bin, part, machine, lot" aria-label="Search" style="flex:1;min-width:200px"><select id="bf" aria-label="Status filter"><option value="">All status</option>${STS.map(s=>`<option>${s}</option>`).join('')}</select><button class="ghost" id="csv">Export CSV</button></div><div class="wrap" id="bt"></div></section>`;
+ const draw=()=>{
+  all=getAll();BF=f;BQ=q;document.querySelectorAll('[data-f] b').forEach(e=>{e.textContent=all.filter(b=>b.status===e.parentNode.dataset.f).length});
+  const x=all.filter(b=>(!f||b.status===f)&&(!q||(b.id+b.part+b.pname+b.machine+b.lot).toLowerCase().includes(q)));
+  $('#bt').innerHTML=x.length?`<table class="t"><thead><tr><th>Bin ID</th><th>Part</th><th>Machine</th><th>Shift / Date</th><th>Qty</th><th>OK</th><th>Rej</th><th>Status</th></tr></thead><tbody>${x.map(b=>`<tr><td><button class="ghost" data-o="${esc(b.id)}" style="min-height:32px">${esc(b.id)}</button></td><td>${esc(b.part)} ${esc(b.pname)}</td><td>${esc(b.machine)}</td><td>${b.shift} / ${fd(b.date)}</td><td>${b.qty}</td><td>${b.ok==null?'-':b.ok}</td><td>${b.rej||0}</td><td class="c-${SC(b.status)}">${b.status}</td></tr>`).join('')}</tbody></table>`:'<p class="info">No bins found.</p>';
+  document.querySelectorAll('[data-o]').forEach(e=>e.onclick=()=>openBin(e.dataset.o,true));
+ };
+ document.querySelectorAll('[data-f]').forEach(e=>e.onclick=()=>{f=e.dataset.f;$('#bf').value=f;draw()});
+ $('#bf').onchange=e=>{f=e.target.value;draw()};
+ $('#bq').oninput=e=>{q=e.target.value.toLowerCase();draw()};
+ $('#csv').onclick=()=>{
+  const rows=[['Bin ID','Part No','Part Name','Customer','Machine','Shift','Date','Qty','OK','Rejected','FG Lot','Status','Location','Invoice']].concat(all.map(b=>[b.id,b.part,b.pname,b.cust,b.machine,b.shift,fd(b.date),b.qty,b.ok==null?'':b.ok,b.rej||0,b.lot,b.status,b.loc||'',b.inv||'']));
+  const c=rows.map(r=>r.map(v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"').join(',')).join('\n'),a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob(['\ufeff'+c],{type:'text/csv'}));a.download='bins_'+dmy()+'.csv';a.click();
+ };
+ binsDraw=draw;$('#bf').value=f;$('#bq').value=q;draw();
+};
+
+V.admin=()=>{
+ $('#main').innerHTML=`<section class="card"><h2>Part master (FG0001 to FG0500)</h2><form id="pf" class="row"><input id="pn" placeholder="Part name, e.g. Housing Cover LH" required style="flex:1;min-width:200px"><input id="pc" placeholder="Customer"><button>Add part</button></form><p class="info">The next free FG number is given automatically.</p><div class="wrap"><table class="t"><thead><tr><th>FG Part No.</th><th>Part name</th><th>Customer</th><th></th></tr></thead><tbody>${D.parts.map((p,i)=>`<tr><td>${p.no}</td><td>${esc(p.name)}</td><td>${esc(p.cust)}</td><td><button class="ghost" data-d="${i}" style="min-height:32px">Delete</button></td></tr>`).join('')}</tbody></table></div></section><section class="card"><h2>Machines</h2><form id="mf" class="row"><input id="mn" placeholder="Machine, e.g. FM-350T-1" required><button>Add</button></form><p class="row">${D.machines.map((m,i)=>`<button class="ghost" data-m="${i}" style="min-height:32px" title="Remove">${esc(m)} ✕</button>`).join('')}</p></section>`;
+ $('#pf').onsubmit=e=>{e.preventDefault();let n=1;while(n<=500&&D.parts.some(p=>p.no==='FG'+pad(n,4)))n++;
+  if(n>500)return toast('FG0500 limit reached');
+  D.parts.push({no:'FG'+pad(n,4),name:$('#pn').value.trim(),cust:$('#pc').value.trim()});putMaster();V.admin();toast('Added FG'+pad(n,4))};
+ document.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(confirm('Delete '+D.parts[b.dataset.d].no+'?')){D.parts.splice(b.dataset.d,1);putMaster();V.admin()}});
+ $('#mf').onsubmit=e=>{e.preventDefault();const m=$('#mn').value.trim().toUpperCase();if(m&&!D.machines.includes(m)){D.machines.push(m);putMaster()}V.admin()};
+ document.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{if(confirm('Remove '+D.machines[b.dataset.m]+'?')){D.machines.splice(b.dataset.m,1);putMaster();V.admin()}});
+};
+
+V.settings=()=>{
+ $('#main').innerHTML=`<section class="card"><h2>Cloud sync (Firebase)</h2><p class="info">Paste your firebaseConfig as JSON. Needs internet and Firestore rules that allow this app to read and write.</p><textarea id="fb" rows="7" style="width:100%" placeholder='{"apiKey":"...","projectId":"your-project-id","appId":"..."}'>${esc(D.fb)}</textarea><p class="row"><button id="fs">Save &amp; reconnect</button><button class="ghost" id="fc">Disconnect</button></p></section><section class="card"><h2>Admin PIN</h2><form id="pinf" class="row"><input id="pin" type="password" inputmode="numeric" minlength="4" required placeholder="New PIN"><button>Change PIN</button></form></section><section class="card"><h2>Backup</h2><button class="ghost" id="bk">Download JSON backup</button></section>`;
+ $('#fs').onclick=()=>{const v=$('#fb').value.trim();try{JSON.parse(v)}catch(e){return toast('That is not valid JSON')}D.fb=v;save();location.reload()};
+ $('#fc').onclick=()=>{D.fb='';save();location.reload()};
+ $('#pinf').onsubmit=e=>{e.preventDefault();D.pin=$('#pin').value;save();toast('PIN changed');e.target.reset()};
+ $('#bk').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(D)],{type:'application/json'}));a.download='grg_scm_backup_'+dmy()+'.json';a.click()};
+};
+
+
+let MS=[];
+const MACT=[['prc','Receive all for Production','LABELED','PRODUCED','PRODUCTION-RECEIVED','Received by Production (multi-scan)'],['okall','QA OK all (no rejection)','PRODUCED','QA-OK','QA-OK','OK, rejected 0 (multi-scan)'],['hold','Hold all','PRODUCED','HOLD','HOLD','Hold (multi-scan)'],['rwd','Rework complete (all)','REWORK','PRODUCED','REWORK-DONE','Back to QA with the same QR (multi-scan)'],['fg','Receive all into FG','QA-OK','IN-FG','IN-FG','']],
+MROLE={Production:['prc','rwd'],QA:['okall','hold'],'FG Store':['fg']},
+beep=()=>{try{navigator.vibrate&&navigator.vibrate(50);const c=new(window.AudioContext||window.webkitAudioContext)(),o=c.createOscillator();o.frequency.value=880;o.connect(c.destination);o.start();setTimeout(()=>{o.stop();c.close()},90)}catch(e){}};
+
+V.multi=()=>{
+ const A=U.role==='Admin',can=a=>A||(MROLE[U.role]||[]).includes(a);
+ $('#main').innerHTML=`<section class="card"><h2>Multi-scan</h2><p class="info">${MOBILE?'Keep pointing the camera at bin QR codes one after another, then apply one action to all of them.':'Camera scanning is available on mobile web only.'}</p><div class="row">${MOBILE?'<button type="button" id="mcam">Camera on / off</button>':''}<button type="button" id="mclr" class="ghost">Clear list</button></div>${MOBILE?'<div id="reader" style="max-width:340px;margin-top:10px"></div>':''}</section><section class="card"><h2>Scanned: <span id="mcnt">0</span></h2><div class="wrap" id="mlist"></div></section><section class="card"><h2>Apply to all</h2>${can('fg')?`<p><label>FG location for all bins (type to find, FGA01 to FGJ99)<input id="mloc" list="mlocs" placeholder="Type e.g. FGC17" style="min-width:250px"></label></p><datalist id="mlocs">${LOCS.map(x=>`<option value="${x}"></option>`).join('')}</datalist>`:''}<div class="row" id="mbtn"></div></section>`;
+ const add=id=>{id=String(id).trim().toUpperCase();if(!id)return;if(!D.bins[id])return toast('Not found: '+id);if(MS.includes(id))return toast('Already scanned: '+id);MS.unshift(id);beep();draw()};
+ const run=a=>{
+  const el=MS.filter(id=>D.bins[id]&&D.bins[id].status===a[2]);
+  if(!el.length)return toast('No scanned bin is ready for this step');
+  let loc='';if(a[0]==='fg'){loc=$('#mloc').value.trim().toUpperCase();if(!LOCS.includes(loc))return toast('Pick a valid location from FGA01 to FGJ99')}
+  el.forEach(id=>{const b=D.bins[id];b.status=a[3];if(a[0]==='okall'){b.rej=0;b.ok=b.qty}if(a[0]==='fg')b.loc=loc;
+   (b.hist=b.hist||[]).push({t:new Date().toISOString(),e:a[4],by:U.id+' ('+U.role+')',d:a[0]==='fg'?'Location '+loc+', qty '+b.ok+' (multi-scan)':a[5]});putBin(b)});
+  const sk=MS.length-el.length;MS=MS.filter(id=>!el.includes(id));
+  toast(el.length+' bins updated'+(sk?', '+sk+' skipped (not ready for this step)':''));draw();
+ };
+ const draw=()=>{
+  $('#mcnt').textContent=MS.length;
+  $('#mlist').innerHTML=MS.length?`<table class="t"><thead><tr><th>#</th><th>Bin ID</th><th>Part</th><th>Qty</th><th>Status</th><th>Next step</th><th></th></tr></thead><tbody>${MS.map((id,i)=>{const b=D.bins[id];return`<tr><td>${MS.length-i}</td><td>${esc(id)}</td><td>${esc(b.part)} ${esc(b.pname)}</td><td>${b.qty}</td><td class="c-${SC(b.status)}">${b.status}</td><td>${NEXT[b.status]||'Final'}</td><td><button class="ghost sm" data-r="${esc(id)}" aria-label="Remove ${esc(id)}">✕</button></td></tr>`}).join('')}</tbody></table><p class="info">Total qty: ${MS.reduce((n,id)=>n+D.bins[id].qty,0)}</p>`:'<p class="info">No bins scanned yet.</p>';
+  document.querySelectorAll('[data-r]').forEach(e=>e.onclick=()=>{MS=MS.filter(x=>x!==e.dataset.r);draw()});
+  $('#mbtn').innerHTML=MACT.filter(a=>can(a[0])).map(a=>`<button data-a="${a[0]}">${a[1]} (${MS.filter(id=>D.bins[id].status===a[2]).length})</button>`).join('')||'<p class="info">Your role has no multi-scan action.</p>';
+  document.querySelectorAll('[data-a]').forEach(e=>e.onclick=()=>run(MACT.find(a=>a[0]===e.dataset.a)));
+ };
+ $('#mclr').onclick=()=>{MS=[];draw()};
+ if(MOBILE)$('#mcam').onclick=async()=>{
+  if(scanner)return stopCam();
+  if(!window.Html5Qrcode)return toast('Camera library needs internet to load.');
+  scanner=new Html5Qrcode('reader');let lt='',tm=0;
+  try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},t=>{if(t===lt&&Date.now()-tm<2500)return;lt=t;tm=Date.now();add(t)})}
+  catch(e){scanner=null;toast('Camera not available: '+e)}
+ };
+ draw();if(MOBILE)$('#mcam').click();
+};
+
+
+D.inv=D.inv||{};D.rates=D.rates||{};D.co=D.co||{};
+let SEL=new Set(),INV=null,DQ='';
+const isoD=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1,2)+'-'+pad(d.getDate(),2)},
+inr=n=>(+n||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),
+W1=['','One','Two','Three','Four','Five','Six','Seven','Eight','Nine','Ten','Eleven','Twelve','Thirteen','Fourteen','Fifteen','Sixteen','Seventeen','Eighteen','Nineteen'],
+W2=['','','Twenty','Thirty','Forty','Fifty','Sixty','Seventy','Eighty','Ninety'],
+w99=n=>n<20?W1[n]:W2[Math.floor(n/10)]+(n%10?' '+W1[n%10]:''),
+w999=n=>(n>99?W1[Math.floor(n/100)]+' Hundred'+(n%100?' ':''):'')+(n%100?w99(n%100):''),
+words=n=>{n=Math.round(n);if(!n)return'Zero';const a=[Math.floor(n/1e7),Math.floor(n%1e7/1e5),Math.floor(n%1e5/1e3),n%1e3];return[a[0]&&w999(a[0])+' Crore',a[1]&&w99(a[1])+' Lakh',a[2]&&w99(a[2])+' Thousand',a[3]&&w999(a[3])].filter(Boolean).join(' ')},
+putInv=v=>{D.inv[v.no]=v;save();db&&db.collection('grg_inv').doc(v.no).set(v).catch(e=>toast('Cloud: '+e.message))},
+invHTML=v=>{const c=D.co,ig=v.type==='IGST',h=v.gst/2;
+ return `<div class="inv"><h1>${esc(c.name||'GRG POLYDYNAMICS PRIVATE LIMITED')}</h1><p class="ic">${esc(c.addr||'')}${c.gstin?'<br>GSTIN: '+esc(c.gstin):''}</p><h3>TAX INVOICE</h3><table><tr><td><b>Invoice No.</b> ${esc(v.no)}</td><td><b>Date</b> ${fd(v.date)}</td></tr><tr><td><b>Bill to</b><br>${esc(v.customer)}<br>${esc(v.addr)}${v.gstin?'<br>GSTIN: '+esc(v.gstin):''}</td><td><b>Vehicle No.</b> ${esc(v.veh)}<br><b>PO / DC No.</b> ${esc(v.po)}</td></tr></table><table><thead><tr><th>#</th><th>FG Part No.</th><th>Description</th><th>HSN</th><th class="r">Qty (Nos)</th><th class="r">Rate</th><th class="r">Amount</th></tr></thead><tbody>${v.items.map((i,k)=>`<tr><td>${k+1}</td><td>${esc(i.part)}</td><td>${esc(i.name)}</td><td>${esc(i.hsn)}</td><td class="r">${i.qty}</td><td class="r">${inr(i.rate)}</td><td class="r">${inr(i.amt)}</td></tr>`).join('')}</tbody><tfoot><tr><td colspan="4">Total</td><td class="r">${v.items.reduce((n,i)=>n+i.qty,0)}</td><td></td><td class="r">${inr(v.sub)}</td></tr>${ig?`<tr><td colspan="6" class="r">IGST @ ${v.gst}%</td><td class="r">${inr(v.tax)}</td></tr>`:`<tr><td colspan="6" class="r">CGST @ ${h}%</td><td class="r">${inr(v.tax/2)}</td></tr><tr><td colspan="6" class="r">SGST @ ${h}%</td><td class="r">${inr(v.tax/2)}</td></tr>`}<tr><td colspan="6" class="r">Round off</td><td class="r">${inr(v.round)}</td></tr><tr><td colspan="6" class="r"><b>Grand total</b></td><td class="r"><b>${inr(v.grand)}</b></td></tr></tfoot></table><p><b>Amount in words:</b> Rupees ${words(v.grand)} Only</p>${c.bank?`<p><b>Bank:</b> ${esc(c.bank)}</p>`:''}<p class="ib">Bins dispatched: ${esc(v.items.flatMap(i=>i.bins).join(', '))}</p><div class="isg"><div>Prepared by ${esc(v.by)}</div><div>Receiver signature</div><div>Authorised signatory</div></div></div>`},
+printInv=v=>{$('#printArea').innerHTML=invHTML(v);setTimeout(()=>window.print(),250)};
+
+V.dispatch=()=>{
+ SEL=new Set([...SEL].filter(id=>D.bins[id]&&D.bins[id].status==='IN-FG'));
+ INV=INV||{customer:'',addr:'',gstin:'',date:isoD(),veh:'',po:'',gst:18,type:'CGST + SGST',lines:{}};
+ const qv=b=>b.ok!=null?b.ok:b.qty,stock=()=>Object.values(D.bins).filter(b=>b.status==='IN-FG').sort((a,b)=>(a.part+a.id).localeCompare(b.part+b.id));
+ const P={};stock().forEach(b=>{const x=P[b.part]=P[b.part]||{n:b.pname,c:b.cust,bins:0,q:0};x.bins++;x.q+=qv(b)});
+ const K=Object.keys(P).sort(),cs=[...new Set(Object.values(D.inv).map(v=>v.customer).concat(D.parts.map(p=>p.cust)).filter(Boolean))];
+ $('#main').innerHTML=`<section class="card"><h2>FG stock</h2><div class="wrap">${K.length?`<table class="t"><thead><tr><th>FG Part No.</th><th>Part name</th><th>Customer</th><th>Bins</th><th>Qty in FG</th></tr></thead><tbody>${K.map(k=>`<tr><td>${k}</td><td>${esc(P[k].n)}</td><td>${esc(P[k].c||'-')}</td><td>${P[k].bins}</td><td>${P[k].q}</td></tr>`).join('')}</tbody></table>`:'<p class="info">No stock in FG yet.</p>'}</div></section><section class="card"><h2>Select bins to dispatch</h2><div class="row">${MOBILE?'<button type="button" id="dcam">Scan bins with camera</button>':''}<input id="dq" placeholder="Filter by part, customer, location" aria-label="Filter bins" style="flex:1;min-width:200px"><button class="ghost" id="dall">Select shown</button><button class="ghost" id="dnone">Clear</button></div>${MOBILE?'<div id="reader" style="max-width:340px;margin-top:10px"></div>':''}<div class="wrap" id="dl"></div></section><section class="card"><h2>Invoice</h2><div class="grid"><label>Customer<input data-v="customer" list="dcs" value="${esc(INV.customer)}"></label><datalist id="dcs">${cs.map(c=>`<option value="${esc(c)}"></option>`).join('')}</datalist><label>Address<input data-v="addr" value="${esc(INV.addr)}"></label><label>Customer GSTIN<input data-v="gstin" value="${esc(INV.gstin)}"></label><div class="lbl"><span>Invoice date</span><span class="dp" id="dpw"><input id="dpi" readonly aria-label="Invoice date" aria-haspopup="dialog" value="${fd(INV.date)}"><span class="dp-ic" aria-hidden="true">📅</span><span class="dp-pop" id="dpp" role="dialog" aria-label="Choose invoice date" hidden></span></span></div><label>Vehicle No.<input data-v="veh" value="${esc(INV.veh)}"></label><label>PO / DC No.<input data-v="po" value="${esc(INV.po)}"></label><label>GST %<input data-v="gst" type="number" min="0" max="28" step="0.5" value="${INV.gst}"></label><label>Tax type<select data-v="type"><option${INV.type==='IGST'?'':' selected'}>CGST + SGST</option><option${INV.type==='IGST'?' selected':''}>IGST</option></select></label></div><div id="dlines" style="margin-top:12px"></div><p id="dtot" class="info"></p><button id="dmk">Create invoice &amp; print</button></section>`;
+ const lines=()=>{const G={};[...SEL].forEach(id=>{const b=D.bins[id],x=G[b.part]=G[b.part]||{part:b.part,name:b.pname,qty:0,ids:[]};x.qty+=qv(b);x.ids.push(id)});return Object.values(G).sort((a,b)=>a.part.localeCompare(b.part))};
+ const calc=()=>{const L=lines();let sub=0;L.forEach(l=>{const a=l.qty*(+((INV.lines[l.part]||{}).rate)||0);sub+=a;const c=$('#am_'+l.part);if(c)c.textContent=inr(a)});const t=sub*(+INV.gst||0)/100;$('#dtot').textContent='Taxable '+inr(sub)+' · GST '+inr(t)+' · Total '+inr(Math.round(sub+t))};
+ const drawLines=()=>{
+  const L=lines();
+  L.forEach(l=>{if(!INV.lines[l.part])INV.lines[l.part]={hsn:(D.rates[l.part]||{}).hsn||'',rate:(D.rates[l.part]||{}).rate||''}});
+  if(!INV.customer&&L.length){const b=D.bins[[...SEL][0]];if(b&&b.cust){INV.customer=b.cust;const cel=document.querySelector('[data-v=customer]');if(cel)cel.value=b.cust}}
+  $('#dlines').innerHTML=L.length?`<div class="wrap"><table class="t"><thead><tr><th>Part</th><th>Name</th><th>HSN</th><th>Qty</th><th>Rate</th><th>Amount</th></tr></thead><tbody>${L.map(l=>`<tr><td>${l.part}</td><td>${esc(l.name)}</td><td><input data-lh="${l.part}" value="${esc(INV.lines[l.part].hsn)}" style="width:100px"></td><td>${l.qty}</td><td><input data-lr="${l.part}" type="number" min="0" step="0.01" value="${INV.lines[l.part].rate}" style="width:110px"></td><td id="am_${l.part}">0.00</td></tr>`).join('')}</tbody></table></div>`:'<p class="info">Select bins above to build the invoice.</p>';
+  document.querySelectorAll('[data-lh]').forEach(e=>e.oninput=()=>{INV.lines[e.dataset.lh].hsn=e.value});
+  document.querySelectorAll('[data-lr]').forEach(e=>e.oninput=()=>{INV.lines[e.dataset.lr].rate=e.value;calc()});
+  calc();
+ };
+ const shown=()=>stock().filter(b=>!DQ||(b.part+b.pname+(b.cust||'')+(b.loc||'')+b.id).toLowerCase().includes(DQ));
+ const drawBins=()=>{
+  const x=shown();
+  $('#dl').innerHTML=x.length?`<table class="t"><thead><tr><th></th><th>Bin ID</th><th>Part</th><th>Qty</th><th>FG lot</th><th>Location</th></tr></thead><tbody>${x.map(b=>`<tr><td><input type="checkbox" data-s="${esc(b.id)}" aria-label="Select ${esc(b.id)}"${SEL.has(b.id)?' checked':''} style="min-height:20px;width:20px"></td><td>${esc(b.id)}</td><td>${esc(b.part)} ${esc(b.pname)}</td><td>${qv(b)}</td><td>${esc(b.lot)}</td><td>${esc(b.loc||'-')}</td></tr>`).join('')}</tbody></table>`:'<p class="info">No bins in FG stock.</p>';
+  document.querySelectorAll('[data-s]').forEach(e=>e.onchange=()=>{e.checked?SEL.add(e.dataset.s):SEL.delete(e.dataset.s);drawLines()});
+ };
+ initDP();
+ document.querySelectorAll('[data-v]').forEach(e=>e.oninput=()=>{INV[e.dataset.v]=e.value;calc()});
+ $('#dq').oninput=e=>{DQ=e.target.value.toLowerCase();drawBins()};
+ $('#dall').onclick=()=>{shown().forEach(b=>SEL.add(b.id));drawBins();drawLines()};
+ $('#dnone').onclick=()=>{SEL=new Set();drawBins();drawLines()};
+ if(MOBILE)$('#dcam').onclick=async()=>{
+  if(scanner)return stopCam();
+  if(!window.Html5Qrcode)return toast('Camera library needs internet to load.');
+  scanner=new Html5Qrcode('reader');let lt='',tm=0;
+  try{await scanner.start({facingMode:'environment'},{fps:10,qrbox:220},t=>{if(t===lt&&Date.now()-tm<2500)return;lt=t;tm=Date.now();const id=String(t).trim().toUpperCase(),b=D.bins[id];
+   if(!b)return toast('Not found: '+id);if(b.status!=='IN-FG')return toast(id+' is '+b.status+', not in FG stock');if(SEL.has(id))return toast('Already selected: '+id);
+   SEL.add(id);beep();drawBins();drawLines()})}
+  catch(e){scanner=null;toast('Camera not available: '+e)}
+ };
+ let ibusy=false;
+ $('#dmk').onclick=async()=>{if(ibusy)return;ibusy=true;try{await mkInv()}finally{ibusy=false}};
+ const mkInv=async()=>{
+  const bad=[...SEL].filter(id=>!D.bins[id]||D.bins[id].status!=='IN-FG');
+  if(bad.length){bad.forEach(id=>SEL.delete(id));drawBins();drawLines();return toast(bad.length+' selected bin(s) are no longer in FG stock and were removed. Check and try again.')}
+  const L=lines();if(!L.length)return toast('Select at least one bin');
+  const cu=[...new Set([...SEL].map(id=>D.bins[id].cust||'').filter(Boolean))];
+  if(cu.length>1&&!confirm('Selected bins belong to different customers ('+cu.join(', ')+'). Create one invoice anyway?'))return;
+  if(!INV.customer.trim())return toast('Enter the customer');
+  for(const l of L)if(!(+((INV.lines[l.part]||{}).rate)>0))return toast('Enter the rate for '+l.part);
+  const d=new Date(),pre='INV-'+pad(d.getFullYear()%100,2)+pad(d.getMonth()+1,2)+'-',no=pre+pad(Object.keys(D.inv).filter(k=>k.startsWith(pre)).length+1,4);
+  const items=L.map(l=>{const r=+INV.lines[l.part].rate;return{part:l.part,name:l.name,hsn:INV.lines[l.part].hsn||'',qty:l.qty,rate:r,amt:Math.round(l.qty*r*100)/100,bins:l.ids}});
+  const sub=Math.round(items.reduce((n,i)=>n+i.amt,0)*100)/100,g=+INV.gst||0,tax=Math.round(sub*g)/100,total=sub+tax,grand=Math.round(total);
+  const v={no,date:INV.date,customer:INV.customer.trim(),addr:INV.addr,gstin:INV.gstin,veh:INV.veh,po:INV.po,gst:g,type:INV.type,items,sub,tax,total,round:Math.round((grand-total)*100)/100,grand,by:U.id,at:new Date().toISOString()};
+  let ok=false,kk=+no.slice(-4);
+  for(let t=0;t<20&&!ok;t++){while(D.inv[v.no])v.no=pre+pad(++kk,4);ok=await cloudNew('grg_inv',v.no,v)}
+  if(!ok)return toast('Could not reserve an invoice number. Please try again.');
+  D.inv[v.no]=v;save();
+  items.forEach(i=>{D.rates[i.part]={hsn:i.hsn,rate:i.rate};i.bins.forEach(id=>{const b=D.bins[id];b.status='DISPATCHED';b.inv=v.no;(b.hist=b.hist||[]).push({t:new Date().toISOString(),e:'DISPATCHED',by:U.id+' ('+U.role+')',d:'Invoice '+v.no+', '+v.customer});putBin(b)})});
+  putMaster();SEL=new Set();INV=null;toast(v.no+' created');printInv(v);V.dispatch();
+ };
+ drawBins();drawLines();
+};
+
+function initDP(){
+ const inp=$('#dpi'),pop=$('#dpp');if(!inp||!pop)return;
+ const MN=['January','February','March','April','May','June','July','August','September','October','November','December'],
+ pr=s=>{const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||'');return m?new Date(+m[1],+m[2]-1,+m[3]):new Date()},
+ io=(y,m,d)=>y+'-'+pad(m+1,2)+'-'+pad(d,2);
+ let vy=0,vm=0;
+ const draw=()=>{
+  const first=new Date(vy,vm,1).getDay(),days=new Date(vy,vm+1,0).getDate(),sel=INV.date,td=isoD();let c='';
+  for(let i=0;i<first;i++)c+='<span></span>';
+  for(let d=1;d<=days;d++){const i=io(vy,vm,d);c+=`<button type="button" class="dpd${i===sel?' sel':''}${i===td?' today':''}" data-d="${i}" aria-label="${d} ${MN[vm]} ${vy}"${i===sel?' aria-pressed="true"':''}>${d}</button>`}
+  pop.innerHTML=`<div class="dph"><button type="button" class="dpn" data-n="-1" aria-label="Previous month">‹</button><b>${MN[vm]} ${vy}</b><button type="button" class="dpn" data-n="1" aria-label="Next month">›</button></div><div class="dpk">${['Su','Mo','Tu','We','Th','Fr','Sa'].map(x=>`<span>${x}</span>`).join('')}</div><div class="dpg">${c}</div><div class="dpf"><button type="button" class="ghost sm" data-today="1">Today</button><button type="button" class="ghost sm" data-close="1">Close</button></div>`;
+ };
+ const close=f=>{pop.hidden=true;if(f)inp.focus()};
+ const open=()=>{const d=pr(INV.date);vy=d.getFullYear();vm=d.getMonth();draw();pop.hidden=false;const b=pop.querySelector('.sel')||pop.querySelector('.today')||pop.querySelector('.dpd');if(b)b.focus()};
+ inp.addEventListener('click',()=>{pop.hidden?open():close()});
+ inp.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '||e.key==='ArrowDown'){e.preventDefault();open()}});
+ pop.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();close(true)}});
+ pop.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.dataset.n){vm+=+t.dataset.n;if(vm<0){vm=11;vy--}if(vm>11){vm=0;vy++}draw();const nb=pop.querySelector('[data-n="'+t.dataset.n+'"]');if(nb)nb.focus();return}
+  if(t.dataset.d){INV.date=t.dataset.d;inp.value=fd(INV.date);close(true);return}
+  if(t.dataset.today){INV.date=isoD();inp.value=fd(INV.date);close(true);return}
+  if(t.dataset.close)close(true);
+ });
+ if(window._dpOut)document.removeEventListener('pointerdown',window._dpOut);
+ window._dpOut=e=>{if(!pop.hidden&&!$('#dpw').contains(e.target))close()};
+ document.addEventListener('pointerdown',window._dpOut);
+}
+
+V.invoices=()=>{
+ const L=Object.values(D.inv).sort((a,b)=>b.no.localeCompare(a.no));
+ $('#main').innerHTML=`<section class="card"><h2>Invoices</h2><div class="wrap">${L.length?`<table class="t"><thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th>Qty</th><th>Total</th><th></th></tr></thead><tbody>${L.map(v=>`<tr><td>${esc(v.no)}</td><td>${fd(v.date)}</td><td>${esc(v.customer)}</td><td>${v.items.reduce((n,i)=>n+i.qty,0)}</td><td>${inr(v.grand)}</td><td><button class="ghost sm" data-p="${esc(v.no)}">Print</button></td></tr>`).join('')}</tbody></table>`:'<p class="info">No invoices yet.</p>'}</div></section>`;
+ document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>printInv(D.inv[b.dataset.p]));
+};
+
+const _set=V.settings;
+V.settings=()=>{
+ _set();{const st=document.createElement('p');st.className='info';st.setAttribute('role','status');st.textContent=cloud==='online'?'Cloud sync: connected to project '+PROJ:cloud==='off'?'Cloud sync: not connected (data is saved on this device only)':'Cloud sync: '+cloud+(PROJ?' (project '+PROJ+')':'');$('#main').insertBefore(st,$('#main').firstChild)}const s=document.createElement('section'),c=D.co;s.className='card';
+ s.innerHTML=`<h2>Company (printed on invoice)</h2><div class="grid"><label>Company name<input id="cn" value="${esc(c.name||'GRG POLYDYNAMICS PRIVATE LIMITED')}"></label><label>GSTIN<input id="cg" value="${esc(c.gstin||'')}"></label><label>Address<input id="ca" value="${esc(c.addr||'')}"></label><label>Bank details<input id="cb" value="${esc(c.bank||'')}"></label></div><p><button id="cs">Save company details</button></p>`;
+ $('#main').appendChild(s);
+ {const r=document.createElement('section');r.className='card';r.innerHTML='<h2>Data on this device</h2><p class="info">If this device shows different bins from another device, refresh it from the cloud.</p><button class="ghost" id="rf">Refresh this device from cloud</button>';$('#main').appendChild(r);$('#rf').onclick=()=>{if(cloud!=='online')return toast('Not connected to the cloud. Check the Cloud sync status first.');if(confirm('Clear the copy on this device and load everything again from the cloud?')){D.bins={};D.inv={};save();location.reload()}}}
+ $('#cs').onclick=()=>{D.co={name:$('#cn').value.trim(),gstin:$('#cg').value.trim(),addr:$('#ca').value.trim(),bank:$('#cb').value.trim()};putMaster();toast('Company details saved')};
+};
+
+fbStart();
+{let mg=0;Object.values(D.bins).forEach(b=>{if(b.status==='QA-PENDING'){b.status='PRODUCED';mg=1}});if(mg)save()}
+render();
+</script>
+</body>
+</html>
